@@ -1,0 +1,109 @@
+{
+  "name": "RailwayCrossingV1",
+  "description": "Double-track railway crossing controller (V1: open-loop vibe coding model missing multi-train guard)",
+  "state": [
+    {
+      "name": "trains_approaching",
+      "lean_type": "Nat",
+      "py_type": "int",
+      "init_lean": "0",
+      "init_py": "0"
+    },
+    {
+      "name": "alarm_on",
+      "lean_type": "Bool",
+      "py_type": "bool",
+      "init_lean": "false",
+      "init_py": "False"
+    },
+    {
+      "name": "gate_closed",
+      "lean_type": "Bool",
+      "py_type": "bool",
+      "init_lean": "false",
+      "init_py": "False"
+    }
+  ],
+  "events": [
+    {
+      "name": "train_approach",
+      "description": "A train enters the approach sensor zone",
+      "guard": {
+        "lean": "true",
+        "py": "True"
+      },
+      "updates": {
+        "trains_approaching": {
+          "lean": "s.trains_approaching + 1",
+          "py": "self.trains_approaching + 1"
+        },
+        "alarm_on": {
+          "lean": "true",
+          "py": "True"
+        },
+        "gate_closed": {
+          "lean": "true",
+          "py": "True"
+        }
+      }
+    },
+    {
+      "name": "train_leave",
+      "description": "A train exits the crossing zone",
+      "guard": {
+        "lean": "s.trains_approaching > 0",
+        "py": "self.trains_approaching > 0"
+      },
+      "updates": {
+        "trains_approaching": {
+          "lean": "s.trains_approaching - 1",
+          "py": "self.trains_approaching - 1"
+        },
+        "alarm_on": {
+          "lean": "false",
+          "py": "False"
+        },
+        "gate_closed": {
+          "lean": "false",
+          "py": "False"
+        }
+      }
+    },
+    {
+      "name": "manual_reset",
+      "description": "Operator resets the crossing when no trains are present",
+      "guard": {
+        "lean": "s.trains_approaching == 0",
+        "py": "self.trains_approaching == 0"
+      },
+      "updates": {
+        "trains_approaching": {
+          "lean": "0",
+          "py": "0"
+        },
+        "alarm_on": {
+          "lean": "false",
+          "py": "False"
+        },
+        "gate_closed": {
+          "lean": "false",
+          "py": "False"
+        }
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "name": "no_collision",
+      "description": "Whenever at least one train is approaching or in the crossing, the gate must be closed",
+      "lean": "s.trains_approaching > 0 → s.gate_closed = true",
+      "py": "(not (self.trains_approaching > 0)) or self.gate_closed"
+    },
+    {
+      "name": "alarm_precedes_gate",
+      "description": "Whenever the gate is closed, the warning alarm must be active",
+      "lean": "s.gate_closed = true → s.alarm_on = true",
+      "py": "(not self.gate_closed) or self.alarm_on"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+
+# Lean 4
+.lake/
+*.olean
+*.ilean
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Local blog draft
+docs/blog_antigravity_advent_calendar_2026_1205.md
