@@ -10,5 +10,5 @@
 3. **Closed Verification Loop（完了条件）**
    - モデル変更後は必ず以下の3ステップをすべて実行する：
      1. `python3 mde/codegen.py` で Lean 4・Python・Mermaid 図を再生成
-     2. `lean lean/GeneratedCrossingV2.lean` が終了コード 0（エラー・警告なし）で通ること
-     3. `pytest --cov=python` が全件パスすること
+     2. `lean lean/GeneratedCrossingV2.lean` および `lean lean/GeneratedInventoryV2.lean` が終了コード 0（エラー・警告なし）で通ること
+     3. `pytest` が全件パスすること
