@@ -72,22 +72,22 @@ theorem safe_step (s : State) (e : Event) (h : Safe s) : Safe (step s e) := by
   | train_leave =>
     simp only [step]
     split
-    · constructor
-      · intro h_pos
+    · refine ⟨?_, ?_⟩
+      · try intro _
         try split
         all_goals (simp_all; try omega)
-      · intro h_gate
+      · try intro _
         try split
         all_goals (simp_all; try omega)
     · exact ⟨h1, h2⟩
   | manual_reset =>
     simp only [step]
     split
-    · constructor
-      · intro h_pos
+    · refine ⟨?_, ?_⟩
+      · try intro _
         try split
         all_goals (simp_all; try omega)
-      · intro h_gate
+      · try intro _
         try split
         all_goals (simp_all; try omega)
     · exact ⟨h1, h2⟩

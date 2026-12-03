@@ -1,0 +1,197 @@
+{
+  "name": "InventoryAllocationV2",
+  "class_name": "InventoryAllocation",
+  "description": "Warehouse inventory allocation model (V2: closed-loop verified model with allocated >= qty guard on cancel)",
+  "state": [
+    {
+      "name": "physical_stock",
+      "lean_type": "Nat",
+      "py_type": "int",
+      "init_lean": "0",
+      "init_py": "0"
+    },
+    {
+      "name": "allocated",
+      "lean_type": "Int",
+      "py_type": "int",
+      "init_lean": "0",
+      "init_py": "0"
+    },
+    {
+      "name": "shipped",
+      "lean_type": "Nat",
+      "py_type": "int",
+      "init_lean": "0",
+      "init_py": "0"
+    },
+    {
+      "name": "total_received",
+      "lean_type": "Nat",
+      "py_type": "int",
+      "init_lean": "0",
+      "init_py": "0"
+    }
+  ],
+  "events": [
+    {
+      "name": "receive",
+      "description": "Receive incoming stock into the warehouse",
+      "params": [
+        {
+          "name": "qty",
+          "lean_type": "Nat",
+          "py_type": "int"
+        }
+      ],
+      "guard": {
+        "lean": "qty > 0",
+        "py": "qty > 0"
+      },
+      "updates": {
+        "physical_stock": {
+          "lean": "s.physical_stock + qty",
+          "py": "self.physical_stock + qty"
+        },
+        "allocated": {
+          "lean": "s.allocated",
+          "py": "self.allocated"
+        },
+        "shipped": {
+          "lean": "s.shipped",
+          "py": "self.shipped"
+        },
+        "total_received": {
+          "lean": "s.total_received + qty",
+          "py": "self.total_received + qty"
+        }
+      }
+    },
+    {
+      "name": "allocate",
+      "description": "Reserve available stock for an order",
+      "params": [
+        {
+          "name": "qty",
+          "lean_type": "Nat",
+          "py_type": "int"
+        }
+      ],
+      "guard": {
+        "lean": "qty > 0 && s.allocated + Int.ofNat qty ≤ Int.ofNat s.physical_stock",
+        "py": "qty > 0 and self.allocated + qty <= self.physical_stock"
+      },
+      "updates": {
+        "physical_stock": {
+          "lean": "s.physical_stock",
+          "py": "self.physical_stock"
+        },
+        "allocated": {
+          "lean": "s.allocated + Int.ofNat qty",
+          "py": "self.allocated + qty"
+        },
+        "shipped": {
+          "lean": "s.shipped",
+          "py": "self.shipped"
+        },
+        "total_received": {
+          "lean": "s.total_received",
+          "py": "self.total_received"
+        }
+      }
+    },
+    {
+      "name": "ship",
+      "description": "Ship previously allocated stock out of the warehouse",
+      "params": [
+        {
+          "name": "qty",
+          "lean_type": "Nat",
+          "py_type": "int"
+        }
+      ],
+      "guard": {
+        "lean": "qty > 0 && Int.ofNat qty ≤ s.allocated",
+        "py": "qty > 0 and qty <= self.allocated"
+      },
+      "updates": {
+        "physical_stock": {
+          "lean": "s.physical_stock - qty",
+          "py": "self.physical_stock - qty"
+        },
+        "allocated": {
+          "lean": "s.allocated - Int.ofNat qty",
+          "py": "self.allocated - qty"
+        },
+        "shipped": {
+          "lean": "s.shipped + qty",
+          "py": "self.shipped + qty"
+        },
+        "total_received": {
+          "lean": "s.total_received",
+          "py": "self.total_received"
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "description": "Cancel an order allocation only when remaining allocated stock >= qty",
+      "params": [
+        {
+          "name": "qty",
+          "lean_type": "Nat",
+          "py_type": "int"
+        }
+      ],
+      "guard": {
+        "lean": "qty > 0 && Int.ofNat qty ≤ s.allocated",
+        "py": "qty > 0 and qty <= self.allocated"
+      },
+      "updates": {
+        "physical_stock": {
+          "lean": "s.physical_stock",
+          "py": "self.physical_stock"
+        },
+        "allocated": {
+          "lean": "s.allocated - Int.ofNat qty",
+          "py": "self.allocated - qty"
+        },
+        "shipped": {
+          "lean": "s.shipped",
+          "py": "self.shipped"
+        },
+        "total_received": {
+          "lean": "s.total_received",
+          "py": "self.total_received"
+        }
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "name": "conservation",
+      "description": "Physical stock plus shipped units must always equal total received units",
+      "lean": "s.physical_stock + s.shipped = s.total_received",
+      "py": "self.physical_stock + self.shipped == self.total_received"
+    },
+    {
+      "name": "no_overallocation",
+      "description": "Allocated units must never exceed physical stock",
+      "lean": "s.allocated ≤ Int.ofNat s.physical_stock",
+      "py": "self.allocated <= self.physical_stock"
+    },
+    {
+      "name": "non_negative_allocated",
+      "description": "Allocated units must never drop below zero",
+      "lean": "0 ≤ s.allocated",
+      "py": "0 <= self.allocated"
+    }
+  ],
+  "mermaid_note_target": "InStock",
+  "mermaid_transitions": [
+    "[*] --> InStock : init (stock=0, allocated=0, shipped=0, received=0)",
+    "InStock --> InStock : receive(qty) [qty > 0 / stock += qty, received += qty]",
+    "InStock --> InStock : allocate(qty) [allocated + qty <= stock / allocated += qty]",
+    "InStock --> InStock : ship(qty) [qty <= allocated / stock -= qty, allocated -= qty, shipped += qty]",
+    "InStock --> InStock : cancel(qty) [qty <= allocated / allocated -= qty]"
+  ]
+}
