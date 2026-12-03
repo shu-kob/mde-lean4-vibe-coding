@@ -15,6 +15,7 @@ __pycache__/
 .vscode/
 .idea/
 
-# Local blog drafts
-docs/blog_antigravity_advent_calendar_2026_1205.md
-docs/blog_antigravity_advent_calendar_2026_1205_easy.md
+# Local Japanese blog drafts
+docs/blog_ja/
+drafts_ja/
+*.ja.md
